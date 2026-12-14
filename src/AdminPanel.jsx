@@ -12,11 +12,6 @@ function AdminPanel({
   const [requests, setRequests] = useState([]);
   const [activeTab, setActiveTab] = useState(() => {
     try {
-      const hash = window.location.hash;
-      if (hash.includes('tab=')) {
-        const tab = hash.split('tab=')[1]?.split('&')[0];
-        if (['dashboard', 'results', 'passwords'].includes(tab)) return tab;
-      }
       const saved = localStorage.getItem('gre_admin_tab');
       if (saved && ['dashboard', 'results', 'passwords'].includes(saved)) return saved;
     } catch (e) {}
@@ -27,7 +22,6 @@ function AdminPanel({
     setActiveTab(tab);
     try {
       localStorage.setItem('gre_admin_tab', tab);
-      window.location.hash = `#/admin?tab=${tab}`;
     } catch (e) {}
   };
 
@@ -175,7 +169,6 @@ function AdminPanel({
               onClick={() => {
                 localStorage.removeItem('gre_admin_auth');
                 localStorage.removeItem('gre_admin_tab');
-                window.location.hash = '#/welcome';
                 setAppState('WELCOME');
               }}
               className="text-white/80 hover:text-white flex items-center gap-1.5 text-xs md:text-sm font-medium transition-colors bg-transparent px-2 py-1.5 rounded-sm hover:bg-white/10"
@@ -188,7 +181,6 @@ function AdminPanel({
               onClick={() => { 
                 localStorage.removeItem('gre_admin_auth');
                 localStorage.removeItem('gre_admin_tab');
-                window.location.hash = '#/welcome';
                 setAppState('WELCOME'); 
                 setRegistration({ firstName: '', lastName: '', email: '' }); 
               }} 

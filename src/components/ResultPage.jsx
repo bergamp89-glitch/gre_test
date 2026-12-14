@@ -92,7 +92,6 @@ function ResultPage({ questions = [], correctCount = 0, handleRestartExam, selec
             <button 
               onClick={() => {
                 localStorage.removeItem('gre_session');
-                window.location.hash = '#/home';
                 window.location.reload();
               }} 
               className="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-4 py-2.5 rounded font-semibold tracking-wide transition-colors text-xs sm:text-sm flex items-center justify-center gap-2"

@@ -27,7 +27,6 @@ function WaitingPage({ registration = {}, selectedExam = 'GRE', setAppState }) {
          <button 
            onClick={() => {
              localStorage.removeItem('gre_session');
-             window.location.hash = '#/welcome';
              setAppState('WELCOME');
            }} 
            className="bg-transparent border border-[#1a446b] text-[#1a446b] px-6 py-2.5 rounded-sm font-semibold hover:bg-blue-50 transition-colors w-full text-sm"

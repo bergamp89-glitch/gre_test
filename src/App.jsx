@@ -3,6 +3,7 @@ import { supabase, TABLES } from './supabase';
 import AdminPanel from './AdminPanel';
 import AdminLogin from './components/AdminLogin';
 import WelcomePage from './components/WelcomePage';
+import AnnouncementPage from './components/AnnouncementPage';
 import HomePage from './components/HomePage';
 import WaitingPage from './components/WaitingPage';
 import ResultPage from './components/ResultPage';
@@ -18,43 +19,13 @@ import { gmatQuestions } from './questions/gmat.js';
 
 const getInitialSession = () => {
   try {
-    const hash = typeof window !== 'undefined' ? window.location.hash : '';
-    const isAdminAuth = typeof window !== 'undefined' ? localStorage.getItem('gre_admin_auth') === 'true' : false;
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('gre_session') : null;
-    const parsed = saved ? JSON.parse(saved) : null;
-
-    // 1. Check URL hash first
-    if (hash.includes('admin')) {
-      return { appState: 'ADMIN' };
+    if (typeof window !== 'undefined' && (window.location.hash || window.location.pathname !== '/')) {
+      window.history.replaceState(null, '', '/');
     }
-    if (hash.includes('exam') && parsed && parsed.appState === 'EXAM') {
-      return parsed;
-    }
-    if (hash.includes('waiting') && parsed && parsed.appState === 'WAITING') {
-      return parsed;
-    }
-    if (hash.includes('result') && parsed && parsed.appState === 'RESULT') {
-      return parsed;
-    }
-    if (hash.includes('home')) {
-      return { appState: 'HOME', selectedExam: parsed?.selectedExam || 'GRE' };
-    }
-    if (hash.includes('welcome')) {
-      return { appState: 'WELCOME', selectedExam: parsed?.selectedExam || 'GRE' };
-    }
-
-    // 2. If no matching hash or on root URL, check saved session or admin auth
-    if (parsed && parsed.appState && parsed.appState !== 'HOME' && parsed.appState !== 'WELCOME') {
-      return parsed;
-    }
-    if (isAdminAuth) {
-      return { appState: 'ADMIN' };
-    }
-    return { appState: 'WELCOME', selectedExam: 'GRE' };
   } catch (e) {
     console.error("Session restore failed:", e);
   }
-  return { appState: 'WELCOME', selectedExam: 'GRE' };
+  return { appState: 'ANNOUNCEMENT', selectedExam: 'GRE' };
 };
 
 function App() {
@@ -64,7 +35,7 @@ function App() {
   const [questions, setQuestions] = useState(initialSession?.questions || []);
   const [currentIndex, setCurrentIndex] = useState(initialSession?.currentIndex ?? 0);
   const [openDropdownId, setOpenDropdownId] = useState(null); 
-  const [appState, setAppState] = useState(initialSession?.appState || 'WELCOME'); // 'WELCOME', 'HOME', 'WAITING', 'ADMIN', 'EXAM', 'RESULT'
+  const [appState, setAppState] = useState(initialSession?.appState || 'ANNOUNCEMENT'); // 'ANNOUNCEMENT', 'WELCOME', 'HOME', 'WAITING', 'ADMIN', 'EXAM', 'RESULT'
   const [registration, setRegistration] = useState(initialSession?.registration || { firstName: '', lastName: '', email: '' });
   
   const [registrationErrors, setRegistrationErrors] = useState({ firstName: false, lastName: false, email: false });
@@ -120,64 +91,21 @@ function App() {
     }
   }, [appState, sessionId, requestId, questions, currentIndex, registration, isAdminAuth, selectedExam]);
 
-  // Synchronize appState with URL hash
+  // Prevent direct URL/hash navigation to sections
   useEffect(() => {
-    if (appState === 'ADMIN') {
-      const currentTab = localStorage.getItem('gre_admin_tab') || 'dashboard';
-      if (!window.location.hash.includes('admin')) {
-        window.location.hash = `#/admin?tab=${currentTab}`;
-      }
-    } else if (appState === 'EXAM') {
-      if (!window.location.hash.includes('exam')) {
-        window.location.hash = '#/exam';
-      }
-    } else if (appState === 'WAITING') {
-      if (!window.location.hash.includes('waiting')) {
-        window.location.hash = '#/waiting';
-      }
-    } else if (appState === 'RESULT') {
-      if (!window.location.hash.includes('result')) {
-        window.location.hash = '#/result';
-      }
-    } else if (appState === 'HOME') {
-      if (!window.location.hash.includes('home')) {
-        window.location.hash = '#/home';
-      }
-    } else if (appState === 'WELCOME') {
-      if (window.location.hash && window.location.hash !== '#/' && !window.location.hash.includes('welcome')) {
-        window.location.hash = '#/welcome';
-      }
-    }
-  }, [appState]);
-
-  // Listen for browser navigation (back, forward, hash change)
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash;
-
-      if (hash.includes('admin')) {
-        setAppState('ADMIN');
-      } else if (hash.includes('exam')) {
-        const saved = localStorage.getItem('gre_session');
-        if (saved) {
-          try {
-            const p = JSON.parse(saved);
-            if (p.appState === 'EXAM') setAppState('EXAM');
-          } catch (e) {}
-        }
-      } else if (hash.includes('waiting')) {
-        setAppState('WAITING');
-      } else if (hash.includes('result')) {
-        setAppState('RESULT');
-      } else if (hash.includes('home')) {
-        setAppState('HOME');
-      } else if (hash.includes('welcome') || !hash || hash === '#/') {
-        setAppState('WELCOME');
+    const stripUrlRoute = () => {
+      if (window.location.hash || window.location.pathname !== '/') {
+        window.history.replaceState(null, '', '/');
       }
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    stripUrlRoute();
+    window.addEventListener('hashchange', stripUrlRoute);
+    window.addEventListener('popstate', stripUrlRoute);
+    return () => {
+      window.removeEventListener('hashchange', stripUrlRoute);
+      window.removeEventListener('popstate', stripUrlRoute);
+    };
   }, []);
 
   // Anti-cheat protection — faqat EXAM holatida ishlaydi (superuser uchun o'chirilgan)
@@ -726,8 +654,6 @@ function App() {
     ) {
       setIsAdminAuth(true);
       localStorage.setItem('gre_admin_auth', 'true');
-      const currentTab = localStorage.getItem('gre_admin_tab') || 'dashboard';
-      window.location.hash = `#/admin?tab=${currentTab}`;
       setAppState('ADMIN');
       return;
     }
@@ -1008,6 +934,11 @@ function App() {
     setIsSubmitting(false);
   };
 
+  // --- Render Announcement Screen ---
+  if (appState === 'ANNOUNCEMENT') {
+    return <AnnouncementPage onContinue={() => setAppState('WELCOME')} />;
+  }
+
   // --- Render Welcome Screen ---
   if (appState === 'WELCOME') {
     return (
@@ -1015,7 +946,6 @@ function App() {
         onSelectExam={(exam) => {
           setSelectedExam(exam);
           setAppState('HOME');
-          window.location.hash = '#/home';
         }}
       />
     );
@@ -1035,7 +965,6 @@ function App() {
           selectedExam={selectedExam}
           onBackToWelcome={() => {
             setAppState('WELCOME');
-            window.location.hash = '#/welcome';
           }}
         />
         <FaceRegistrationModal
@@ -1068,11 +997,8 @@ function App() {
           onSuccess={() => {
             setIsAdminAuth(true);
             localStorage.setItem('gre_admin_auth', 'true');
-            const currentTab = localStorage.getItem('gre_admin_tab') || 'dashboard';
-            window.location.hash = `#/admin?tab=${currentTab}`;
           }} 
           onCancel={() => {
-            window.location.hash = '#/welcome';
             setAppState('WELCOME');
           }} 
         />
